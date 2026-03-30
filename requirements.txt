@@ -1,7 +1,29 @@
-# requirements.txt
-fastapi==0.115.0
-uvicorn[standard]==0.30.6
-pydantic==2.9.2
-cryptography==43.0.1
-slowapi==0.1.9
-python-multipart==0.0.9
+# --- BACKEND CORE ---
+fastapi==0.109.0
+uvicorn==0.27.0
+pydantic[email]==2.6.0
+python-multipart==0.0.6
+
+# --- SECURITY & AUTH ---
+cryptography==42.0.2
+passlib[bcrypt]==1.7.4
+PyJWT==2.8.0
+
+# --- AI & LOGIC ---
+google-generativeai==0.3.2
+numpy==1.26.3
+
+# --- FRONTEND (STREAMLIT) ---
+streamlit==1.30.0
+requests==2.31.0
+pandas==2.2.0
+plotly==5.18.0
+watchdog==4.0.0
+
+# --- HARDWARE & ASYNC ---
+bleak==0.21.1
+aiohttp==3.9.3
+aiosqlite==0.19.0
+
+# --- UTILS ---
+python-dotenv==1.0.1
