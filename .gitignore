@@ -1,0 +1,23 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+env.
+
+# Runtime data
+*.db
+*.sqlite
+*.log
+*.pt
+*.pth
+*.bin
+models/
+checkpoints/
+outputs/
+
+# Python tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
