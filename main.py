@@ -22,16 +22,23 @@ import hashlib
 
 # --- 1. CENTRAL CONFIGURATION ---
 class SystemConfig:
-    """إعدادات النظام السيادي - جميع المفاتيح هنا"""
+    """Runtime configuration. Never commit populated secrets."""
     OS_NAME = "Human Performance OS v2.0"
-    GEMINI_API_KEY = "AIzaSyCG7WK6t9Fn73Oq2ajJ337KRUrW57X82Ao"
-    SECRET_KEY = b"1Xt5YfM4ZNuFdwp3OfVkwkhhQLagWKtt"
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+    SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
+    FERNET_KEY = os.getenv("FERNET_KEY", "").strip()
     ALGORITHM = "HS256"
     TOKEN_EXPIRY_HOURS = 24
-    
-    _padded_key = SECRET_KEY.ljust(32)[:32]
-    FERNET_KEY = base64.urlsafe_b64encode(_padded_key)
-    cipher_suite = Fernet(FERNET_KEY)
+
+    if len(SECRET_KEY) < 32:
+        raise RuntimeError("Set SECRET_KEY to a random value of at least 32 characters.")
+    if not FERNET_KEY:
+        raise RuntimeError("Set FERNET_KEY to a separately generated Fernet key.")
+
+    try:
+        cipher_suite = Fernet(FERNET_KEY.encode("ascii"))
+    except Exception as exc:
+        raise RuntimeError("FERNET_KEY is not a valid Fernet key.") from exc
 
 # --- 2. SECURITY PROVIDER ---
 class SecurityProvider:
@@ -105,23 +112,42 @@ class NeuralProcessor:
 
 class LunaNeuralBrain:
     def __init__(self, api_key: str):
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+        self.model = None
+        if api_key:
+            try:
+                genai.configure(api_key=api_key)
+                self.model = genai.GenerativeModel("gemini-1.5-flash")
+            except Exception:
+                self.model = None
 
     def get_history(self, db_conn, user_id: int):
         cursor = db_conn.cursor()
-        cursor.execute("SELECT performance_score, timestamp FROM performance_logs WHERE user_id = ? ORDER BY timestamp DESC LIMIT 3", (user_id,))
+        cursor.execute(
+            "SELECT performance_score, timestamp FROM performance_logs "
+            "WHERE user_id = ? ORDER BY timestamp DESC LIMIT 3",
+            (user_id,),
+        )
         rows = cursor.fetchall()
-        if not rows: return "لا يوجد سجلات سابقة."
-        return "السجلات السابقة: " + ", ".join([f"سكور {r[0]} في {r[1]}" for r in rows])
+        if not rows:
+            return "لا يوجد سجلات سابقة."
+        return "السجلات السابقة: " + ", ".join(
+            [f"سكور {row[0]} في {row[1]}" for row in rows]
+        )
 
     def generate_insight(self, metrics: dict, history: str):
-        prompt = f"بصفتك العقل المدبر لنظام {SystemConfig.OS_NAME}. البيانات: {metrics}. التاريخ: {history}. قدم نصيحة Biohacking في جملتين بالعربية الفصحى."
+        if self.model is None:
+            return "نظام LUNA: حافظ على استقرار نشاطك الحيوي حالياً."
+        prompt = (
+            f"بصفتك العقل المدبر لنظام {SystemConfig.OS_NAME}. "
+            f"البيانات: {metrics}. التاريخ: {history}. "
+            "قدم نصيحة Biohacking في جملتين بالعربية الفصحى."
+        )
         try:
             response = self.model.generate_content(prompt)
             return response.text.strip()
-        except:
+        except Exception:
             return "نظام LUNA: حافظ على استقرار نشاطك الحيوي حالياً."
+
 
 class PerformanceAdvisor:
     def __init__(self, brain: LunaNeuralBrain):
