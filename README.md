@@ -1,20 +1,14 @@
 # Human Performance OS — Experimental Neural & Hardware Edition
 
-An experimental two-part application for recording basic performance metrics, calculating a heuristic score, and presenting AI-generated insights through a Streamlit dashboard. The frontend also contains an optional Bluetooth Low Energy heart-rate device workflow.
+An experimental two-part application for recording basic performance metrics, calculating a heuristic score, and presenting optional AI-generated insights through a Streamlit dashboard. The frontend also includes an optional Bluetooth Low Energy heart-rate device workflow.
 
 ## Components
 
-- `main.py`: FastAPI service, SQLite persistence, metric scoring, JWT-based request handling, and an optional Gemini-powered insight generator.
+- `main.py`: FastAPI service, SQLite persistence, metric scoring, JWT request handling, and optional Gemini-powered insights.
 - `frontend.py`: Streamlit dashboard, API bridge, charts, historical-data display, and optional BLE scanning/heart-rate reads.
 - `requirements.txt`: backend, Streamlit, analytics, AI-provider, and Bluetooth dependencies.
 
-## Metric inputs
-
-The API schema currently accepts heart rate, step count, screen time, and sleep duration. A local heuristic produces a bounded performance score; the AI component generates a short explanatory insight from the metrics and a small amount of recent history.
-
-## Local development
-
-Install dependencies in a dedicated virtual environment:
+## Local setup
 
 ```bash
 python -m venv .venv
@@ -22,29 +16,35 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Copy `.env.example` to a local `.env` file and generate independent values for `SECRET_KEY` and `FERNET_KEY`. Example generators are documented in the template. The application refuses to start when either required key is missing or the Fernet key is invalid. `GEMINI_API_KEY` is optional; without it, the service uses a local fallback insight.
+
 Run the API:
 
 ```bash
 uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-In a second terminal, run the dashboard:
+In a second terminal:
 
 ```bash
 streamlit run frontend.py
 ```
 
-The dashboard expects the API at its configured local endpoint. Update that setting if the backend runs elsewhere. BLE support requires a compatible adapter, operating-system permissions, and a supported heart-rate service device.
+The dashboard expects the API at its configured local endpoint. BLE support requires a compatible adapter, operating-system permissions, and a supported heart-rate service device.
 
-## Critical security notice
+## Security remediation
 
-**Do not deploy this repository or connect real user accounts in its current state.** The current source contains hard-coded credential material, including an AI-provider key and signing/encryption secrets. Revoke and rotate any exposed credentials immediately, remove them from source and repository history through a deliberate secret-remediation process, and move replacements to a secret manager or environment variables. Do not copy credential values into this README or issues.
+The current source no longer contains the previously hard-coded Gemini, signing, or encryption values. Those values may still exist in older Git commits. **Revoke/rotate the old Gemini API key and treat the old signing/encryption values as compromised.** Removing them from the latest file does not erase Git history.
 
-The password hashing and token design also require independent security review. Biometric and lifestyle data are sensitive personal information: collect only with informed consent, apply retention controls, and avoid treating the score or generated text as medical advice.
+- Use a newly generated `SECRET_KEY` and a separate generated `FERNET_KEY`.
+- Never commit a populated `.env`; `.gitignore` excludes it and `.env.example` contains placeholders only.
+- Historical ciphertext encrypted with the old key will not be decryptable with the newly generated Fernet key. Back up and migrate any data only through an owner-controlled recovery procedure.
+- Review password hashing, JWT validation, authorization, CORS, database access, and retention before storing real user records.
+- Biometric and lifestyle information is sensitive personal data. Collect it only with informed consent; scores and generated insights are not medical advice.
 
 ## Project status
 
-This is an experimental prototype. It has no verified production deployment, no complete test suite, and no validated privacy or clinical assessment process.
+This remains an experimental prototype without a verified production deployment, complete automated test suite, or validated privacy/clinical assessment process.
 
 ## License
 
